@@ -253,11 +253,28 @@ proto_pppoe_setup() {
 
 #By 蝈蝈：并发拨号同步的前期准备
 	syncppp_option=""
-	[ "$(uci -q get syncdial.config.enabled)" = "1" ] && {
-		ppp_if_cnt=$(uci show network | grep -c "\.proto=\'pppoe\'$")
-		syncppp_option="syncppp $ppp_if_cnt"
-		shellsync $ppp_if_cnt 10
-	}
+	if [ "$(uci -q get syncdial.config.enabled)" = "1" ] && \
+	   [ "$(uci -q get syncdial.config.syncon)" = "1" ]; then
+		ppp_if_cnt=0
+		for _s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)\.proto='pppoe'$/\1/p"); do
+			[ "$(uci -q get "network.${_s}.disabled")" = "1" ] && continue
+			[ "$(uci -q get "network.${_s}.auto")" = "0" ] && continue
+			ppp_if_cnt=$((ppp_if_cnt + 1))
+		done
+		if [ "$ppp_if_cnt" -gt 1 ]; then
+			syncppp_option="syncppp $ppp_if_cnt"
+			shellsync "$ppp_if_cnt" 10
+		fi
+	elif [ "$(uci -q get syncdial.config.enabled)" = "1" ]; then
+		case "$config" in
+			vwan[0-9]*)
+				_vidx="${config#vwan}"
+				if [ "${_vidx:-1}" -gt 1 ] && [ "${_vidx:-1}" -le 8 ]; then
+					sleep $(( (_vidx - 1) * 6 ))
+				fi
+				;;
+		esac
+	fi
 
 	ppp_generic_setup "$config" \
 		$syncppp_option \
