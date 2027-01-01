@@ -1385,17 +1385,17 @@ int zc_oaf_inspect_db(const char *db_path, struct zc_oaf_db_info *info_out)
 		rec.mtime_sec = (int64_t)st.st_mtim.tv_sec;
 		rec.mtime_nsec = (int64_t)st.st_mtim.tv_nsec;
 		rec.info = local_info;
-		snprintf(tmp_cache, sizeof(tmp_cache), "%s.tmp.%ld",
-			 zc_rel_path(OAF_INSPECT_CACHE_PATH, rel_cache, sizeof(rel_cache)),
-			 (long)getpid());
-		FILE *wfp = fopen(tmp_cache, "wb");
+		const char *cache_path = zc_rel_path(OAF_INSPECT_CACHE_PATH,
+						     rel_cache, sizeof(rel_cache));
+		int tn = snprintf(tmp_cache, sizeof(tmp_cache), "%s.tmp.%ld",
+				  cache_path, (long)getpid());
+		FILE *wfp = (tn > 0 && (size_t)tn < sizeof(tmp_cache)) ?
+			    fopen(tmp_cache, "wb") : NULL;
 		if (wfp) {
 			bool wrote = (fwrite(&rec, 1, sizeof(rec), wfp) == sizeof(rec));
-			if (fclose(wfp) == 0 && wrote) {
-				(void)rename(tmp_cache, rel_cache);
-			} else {
+			if (fclose(wfp) != 0 || !wrote ||
+			    rename(tmp_cache, cache_path) != 0)
 				(void)unlink(tmp_cache);
-			}
 		}
 	}
 	if (info_out)

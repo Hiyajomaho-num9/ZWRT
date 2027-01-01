@@ -341,8 +341,9 @@ static int cmd_oaf_install(const char *src_path)
 		return 1;
 	}
 
-	(void)mkdir(zc_rel_path("/etc/sqm-npu", dir_rel, sizeof(dir_rel)), 0755);
-	snprintf(tmp_rel, sizeof(tmp_rel), "%s/.oaf.db.tmp.%d", dir_rel, (int)getpid());
+	const char *dir_p = zc_rel_path("/etc/sqm-npu", dir_rel, sizeof(dir_rel));
+	(void)mkdir(dir_p, 0755);
+	snprintf(tmp_rel, sizeof(tmp_rel), "%s/.oaf.db.tmp.%d", dir_p, (int)getpid());
 	const char *srel = zc_rel_path(src_path, src_rel, sizeof(src_rel));
 	const char *drel = zc_rel_path(ZTE_OAF_DB_DEFAULT_PATH, dst_rel, sizeof(dst_rel));
 
